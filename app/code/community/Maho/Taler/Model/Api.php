@@ -186,12 +186,17 @@ class Maho_Taler_Model_Api
         }
     }
 
+    protected function _createHttpClient(): \Symfony\Contracts\HttpClient\HttpClientInterface
+    {
+        return \Symfony\Component\HttpClient\HttpClient::create();
+    }
+
     /**
      * Perform an HTTP request against the merchant backend.
      *
      * @param array<int, string> $errorMessages Per-HTTP-status user-facing
      *                                          message overriding the generic one
-     * @throws Maho_Taler_Model_Api_NotFoundException on HTTP 404
+     * @throws Maho_Taler_Model_Api_NotFoundException on HTTP 404 from the backend
      * @throws Mage_Core_Exception
      */
     protected function _request(
@@ -230,20 +235,31 @@ class Maho_Taler_Model_Api
         }
 
         try {
-            $client = \Symfony\Component\HttpClient\HttpClient::create();
-            $response = $client->request($method, $url, $options);
+            $response = $this->_createHttpClient()->request($method, $url, $options);
             $statusCode = $response->getStatusCode();
             $content = $response->getContent(false);
-            $result = $content !== '' ? Mage::helper('core')->jsonDecode($content) : [];
-            if (!is_array($result)) {
-                $result = [];
-            }
-
             $helper->log(
                 "Taler API: {$method} {$endpoint} -> {$statusCode}: {$content}",
                 Mage::LOG_DEBUG,
                 $this->_storeId,
             );
+
+            try {
+                $result = $content !== '' ? json_decode($content, true, 512, JSON_THROW_ON_ERROR) : [];
+            } catch (\JsonException) {
+                // A proxy error page, not an answer from the merchant backend.
+                // Even with HTTP 404 it does not prove that the order is gone,
+                // so it must not become a NotFoundException: that cancels orders.
+                $helper->log(
+                    "Taler API invalid response: {$method} {$endpoint} -> {$statusCode}: {$content}",
+                    Mage::LOG_ERROR,
+                    $this->_storeId,
+                );
+                Mage::throwException($helper->__('Taler API error: %s', "invalid response (HTTP {$statusCode})"));
+            }
+            if (!is_array($result)) {
+                $result = [];
+            }
 
             if ($statusCode >= 400) {
                 $helper->log(
