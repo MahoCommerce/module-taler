@@ -22,6 +22,7 @@ jobs:
             - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   php-version: ${{ matrix.php-version }}
+                  coverage: none
 
             - name: Get Composer cache directory
               id: composer-cache
@@ -50,6 +51,7 @@ jobs:
             - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   php-version: '8.5'
+                  coverage: none
 
             - name: Get Composer cache directory
               id: composer-cache
@@ -118,6 +120,7 @@ jobs:
             - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   php-version: '8.5'
+                  coverage: none
 
             - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
